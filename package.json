@@ -1,0 +1,27 @@
+{
+  "name": "chargerescue",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/simulator",
+    "apps/transform",
+    "apps/web"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "test": "node --test \"packages/engine/test/*.test.ts\"",
+    "typecheck": "tsc -p tsconfig.json",
+    "preview": "node apps/simulator/src/preview.ts",
+    "simulate": "node --env-file-if-exists=.env apps/simulator/src/index.ts",
+    "simulate:dry": "node apps/simulator/src/index.ts --sink=stdout",
+    "transform": "node --env-file-if-exists=.env apps/transform/src/index.ts",
+    "web": "npm run dev -w web"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "typescript": "5.9.3"
+  }
+}
