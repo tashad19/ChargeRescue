@@ -1,5 +1,6 @@
 # One image for both Condense applications. Build context is the repository root.
-#   ROLE=transform (default) -> custom transform
+#   ROLE=transform (default) -> custom transform (decision engine)
+#   ROLE=router              -> custom transform (routes incidents to their own topic)
 #   ROLE=simulator           -> custom input connector
 FROM node:24-alpine
 
@@ -13,6 +14,7 @@ RUN echo '{"private":true,"type":"module"}' > package.json \
 COPY packages/engine/src packages/engine/src
 COPY packages/kafka/src packages/kafka/src
 COPY apps/transform/src apps/transform/src
+COPY apps/router/src apps/router/src
 COPY apps/simulator/src apps/simulator/src
 COPY apps/start.ts apps/start.ts
 
