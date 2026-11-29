@@ -1,7 +1,7 @@
 # ChargeRescue
 
 **Real-time EV delivery feasibility and charging recovery, built on Condense.**
-Configure 2026 (Condense × Bosch MPS) · solo entry.
+Configure 2026 (Condense × Bosch MPS)
 
 > **Target user:** dispatcher of an electric last-mile delivery fleet.
 > **Problem:** battery percentage alone doesn't tell a dispatcher whether a van can finish its remaining deliveries.
