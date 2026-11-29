@@ -28,7 +28,7 @@ Incidents have a lifecycle (opened → updated → resolved) with hysteresis, so
 flowchart LR
   SIM["Synthetic fleet simulator<br/>4 EVs · 3 chargers<br/>(apps/simulator)"]
   subgraph CONDENSE["Condense workspace"]
-    IN1["HTTP Input connector<br/>(or direct Kafka produce)"]
+    IN1["Custom Input connector: chargerescue simulator<br/>(same image, ROLE=simulator)"]
     T1[("prefix_ev_telemetry")]
     T2[("prefix_charger_status")]
     ENG["Custom transform: chargerescue<br/>validate → consumption window →<br/>feasibility → charger assessment →<br/>incident lifecycle<br/>(apps/transform + packages/engine)"]
@@ -93,7 +93,7 @@ npm run preview     # LOCAL ONLY: runs the scripted scenario through the engine 
 1. **Topics.** In the Kafka management portal, create `<prefix>_ev_telemetry`, `<prefix>_charger_status`, `<prefix>_fleet_decisions`, `<prefix>_ev_dlq` and optionally `<prefix>_fleet_incidents`. Use 1 partition each: the engine is a single stateful instance.
 2. **Transform application.** Push this repo to GitHub. In Condense, go to **Applications → Create Application**, connect the repo and branch, and choose *Publish as: Transform*. Application names must be lowercase letters only, for example `chargerescue`. Build with the root `Dockerfile`, then publish a version.
 3. **Deploy the transform.** Go to **Pipeline → Add Transform → Custom → chargerescue**. Set the input topic to `<prefix>_ev_telemetry` and the output topic to `<prefix>_fleet_decisions`. Set the env vars from the table above, including `INPUT_TOPICS=<prefix>_ev_telemetry,<prefix>_charger_status` and the Kafka credentials as secret ENVs.
-4. **Ingestion.** Deploy an **HTTP Input** connector in webhook mode for each input topic and use `SIM_SINK=http` with the webhook URLs. Alternatively, publish directly to the Condense-managed Kafka with `SIM_SINK=kafka`.
+4. **Ingestion.** The simulator ships in the same image as the transform. Create a second Application from the same repo, *Publish as: Input Connector* (for example `chargerescuesim`), with ENV `ROLE=simulator`, `SIM_LOOP_TICKS=200` (restart the scenario every ~3 min) plus the Kafka ENVs, and deploy it with `<prefix>_ev_telemetry` as its output topic. For local development you can instead run `npm run simulate`.
 5. **Routing (optional).** Add a **Split** utility on `<prefix>_fleet_decisions` that routes `kind == incident` to `<prefix>_fleet_incidents`.
 6. Keep the workspace at **≤ 10 connectors**.
 

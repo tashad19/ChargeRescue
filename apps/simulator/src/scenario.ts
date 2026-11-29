@@ -73,7 +73,7 @@ export interface ScenarioStep {
   notes: string[];
 }
 
-export function createScenario({ timeScale = 20 } = {}) {
+export function createScenario({ timeScale = 20, runId = Date.now().toString(36) } = {}) {
   const vehicles: Vehicle[] = [
     vehicle("EV-01", { usableKwh: 40, remainingRouteKm: 8, kwhPerKm: 0.15, headingDeg: 20 }, 18),
     vehicle("EV-02", { usableKwh: 60, remainingRouteKm: 100, kwhPerKm: 0.18, headingDeg: 90 }, 45),
@@ -91,7 +91,7 @@ export function createScenario({ timeScale = 20 } = {}) {
   function chargerEvent(s: Station, ts: number): ChargerStatusEvent {
     return {
       kind: "charger",
-      eventId: `${s.stationId}-${s.seq++}`,
+      eventId: `${s.stationId}-${runId}-${s.seq++}`,
       stationId: s.stationId,
       name: s.name,
       ts,
@@ -139,7 +139,7 @@ export function createScenario({ timeScale = 20 } = {}) {
   function telemetryEvent(v: Vehicle, ts: number): TelemetryEvent {
     return {
       kind: "telemetry",
-      eventId: `${v.id}-${v.seq++}`,
+      eventId: `${v.id}-${runId}-${v.seq++}`,
       vehicleId: v.id,
       ts,
       socPct: Math.round((v.energyKwh / v.usableKwh) * 100_00) / 100,

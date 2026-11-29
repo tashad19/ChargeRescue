@@ -11,6 +11,8 @@ const env = process.env;
 const sinkName = args.sink ?? env.SIM_SINK ?? "kafka";
 const timeScale = Number(args.timeScale ?? env.TIME_SCALE ?? 20);
 const maxTicks = Number(args.ticks ?? Infinity);
+// When set, the scenario restarts after this many ticks so a deployed connector keeps demonstrating it.
+const loopTicks = Number(args.loopTicks ?? env.SIM_LOOP_TICKS ?? 0);
 
 async function makeSink(): Promise<Sink> {
   if (sinkName === "stdout") return stdoutSink();
@@ -20,8 +22,9 @@ async function makeSink(): Promise<Sink> {
 }
 
 const sink = await makeSink();
-const scenario = createScenario({ timeScale });
+let scenario = createScenario({ timeScale });
 let tick = 0;
+let totalTicks = 0;
 let busy = false;
 console.error(`[sim] ${scenario.vehicles.length} vehicles, ${scenario.stations.length} chargers, time scale x${timeScale}, sink=${sinkName}`);
 
@@ -34,7 +37,13 @@ const timer = setInterval(async () => {
     for (const n of notes) console.error(`[sim t=${tick}s] ${n}`);
     await sink.send(events);
     tick++;
-    if (tick >= maxTicks) await stop();
+    totalTicks++;
+    if (loopTicks > 0 && tick >= loopTicks) {
+      scenario = createScenario({ timeScale });
+      tick = 0;
+      console.error("[sim] scenario restarted");
+    }
+    if (totalTicks >= maxTicks) await stop();
   } catch (err) {
     console.error(`[sim t=${tick}s] send failed, will retry next tick:`, (err as Error).message);
   } finally {
