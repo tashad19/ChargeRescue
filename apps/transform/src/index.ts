@@ -9,7 +9,7 @@ const inputTopics = (envFirst(env, "INPUT_TOPICS") ?? `${topics.telemetry},${top
   .split(",")
   .map((t) => t.trim())
   .filter(Boolean);
-const groupId = envFirst(env, "CONSUMER_GROUP") ?? `${topics.prefix}.chargerescue-engine`;
+const groupId = envFirst(env, "CONSUMER_GROUP") ?? `${topics.prefix}_chargerescue_engine`;
 
 const engine = createEngine({
   reservePct: envNumber(env, "RESERVE_PCT", 10),

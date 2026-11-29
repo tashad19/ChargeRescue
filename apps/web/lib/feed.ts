@@ -53,7 +53,7 @@ function createFeed(): Feed {
     status.topics = [topics.decisions, topics.dlq];
     const kafka = new Kafka({ ...kafkaConfigFromEnv(env, "chargerescue-web"), logLevel: logLevel.WARN });
     // Every dashboard instance needs the full stream, so it gets its own group (still under the team prefix).
-    const consumer = kafka.consumer({ groupId: `${topics.prefix}.web-${hostname()}-${process.pid}` });
+    const consumer = kafka.consumer({ groupId: `${topics.prefix}_web_${hostname()}_${process.pid}` });
     consumer.on(consumer.events.CONNECT, () => setStatus({ connected: true, error: null }));
     consumer.on(consumer.events.DISCONNECT, () => setStatus({ connected: false }));
     consumer.on(consumer.events.CRASH, (e) => setStatus({ connected: false, error: String(e.payload.error) }));

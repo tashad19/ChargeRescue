@@ -29,13 +29,13 @@ flowchart LR
   SIM["Synthetic fleet simulator<br/>4 EVs · 3 chargers<br/>(apps/simulator)"]
   subgraph CONDENSE["Condense workspace"]
     IN1["HTTP Input connector<br/>(or direct Kafka produce)"]
-    T1[("prefix.ev.telemetry")]
-    T2[("prefix.charger.status")]
+    T1[("prefix_ev_telemetry")]
+    T2[("prefix_charger_status")]
     ENG["Custom transform: chargerescue<br/>validate → consumption window →<br/>feasibility → charger assessment →<br/>incident lifecycle<br/>(apps/transform + packages/engine)"]
-    DEC[("prefix.fleet.decisions")]
-    DLQ[("prefix.ev.dlq")]
+    DEC[("prefix_fleet_decisions")]
+    DLQ[("prefix_ev_dlq")]
     SPLIT["Split utility<br/>kind == incident"]
-    INC[("prefix.fleet.incidents")]
+    INC[("prefix_fleet_incidents")]
   end
   WEB["Dispatcher dashboard<br/>Next.js · Kafka consumer · SSE<br/>(apps/web)"]
   SIM --> IN1 --> T1 & T2
@@ -72,7 +72,7 @@ Copy `.env.example` to `.env` (simulator, local transform) and to `apps/web/.env
 | `TOPIC_PREFIX` | all | Team prefix required by the Kafka ACL |
 | `KAFKA_BROKERS` | all | Bootstrap servers (aliases: `KAFKA_BOOTSTRAP_SERVERS`, `KAFKA_BOOTSTRAP_SERVER`) |
 | `KAFKA_SSL`, `KAFKA_SASL_MECHANISM`, `KAFKA_USERNAME`, `KAFKA_PASSWORD` | all | Broker authentication |
-| `TELEMETRY_TOPIC`, `CHARGER_TOPIC`, `DECISIONS_TOPIC`, `DLQ_TOPIC` | all | Optional overrides; default `<prefix>.ev.telemetry`, `<prefix>.charger.status`, `<prefix>.fleet.decisions`, `<prefix>.ev.dlq` |
+| `TELEMETRY_TOPIC`, `CHARGER_TOPIC`, `DECISIONS_TOPIC`, `DLQ_TOPIC` | all | Optional overrides; default `<prefix>_ev_telemetry`, `<prefix>_charger_status`, `<prefix>_fleet_decisions`, `<prefix>_ev_dlq` |
 | `INPUT_TOPICS`, `CONSUMER_GROUP` | transform | Optional overrides |
 | `RESERVE_PCT`, `TELEMETRY_STALE_MS`, `CHARGER_STALE_MS` | transform | Decision tuning (defaults 10, 15000, 20000) |
 | `SIM_SINK` | simulator | `kafka` (default), `http`, or `stdout` |
@@ -90,11 +90,11 @@ npm run preview     # LOCAL ONLY: runs the scripted scenario through the engine 
 
 ### Deploy the pipeline on Condense
 
-1. **Topics.** In the Kafka management portal, create `<prefix>.ev.telemetry`, `<prefix>.charger.status`, `<prefix>.fleet.decisions`, `<prefix>.ev.dlq` and optionally `<prefix>.fleet.incidents`. Use 1 partition each: the engine is a single stateful instance.
+1. **Topics.** In the Kafka management portal, create `<prefix>_ev_telemetry`, `<prefix>_charger_status`, `<prefix>_fleet_decisions`, `<prefix>_ev_dlq` and optionally `<prefix>_fleet_incidents`. Use 1 partition each: the engine is a single stateful instance.
 2. **Transform application.** Push this repo to GitHub. In Condense, go to **Applications → Create Application**, connect the repo and branch, and choose *Publish as: Transform*. Application names must be lowercase letters only, for example `chargerescue`. Build with the root `Dockerfile`, then publish a version.
-3. **Deploy the transform.** Go to **Pipeline → Add Transform → Custom → chargerescue**. Set the input topic to `<prefix>.ev.telemetry` and the output topic to `<prefix>.fleet.decisions`. Set the env vars from the table above, including `INPUT_TOPICS=<prefix>.ev.telemetry,<prefix>.charger.status` and the Kafka credentials as secret ENVs.
+3. **Deploy the transform.** Go to **Pipeline → Add Transform → Custom → chargerescue**. Set the input topic to `<prefix>_ev_telemetry` and the output topic to `<prefix>_fleet_decisions`. Set the env vars from the table above, including `INPUT_TOPICS=<prefix>_ev_telemetry,<prefix>_charger_status` and the Kafka credentials as secret ENVs.
 4. **Ingestion.** Deploy an **HTTP Input** connector in webhook mode for each input topic and use `SIM_SINK=http` with the webhook URLs. Alternatively, publish directly to the Condense-managed Kafka with `SIM_SINK=kafka`.
-5. **Routing (optional).** Add a **Split** utility on `<prefix>.fleet.decisions` that routes `kind == incident` to `<prefix>.fleet.incidents`.
+5. **Routing (optional).** Add a **Split** utility on `<prefix>_fleet_decisions` that routes `kind == incident` to `<prefix>_fleet_incidents`.
 6. Keep the workspace at **≤ 10 connectors**.
 
 ### Run the demo

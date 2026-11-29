@@ -21,17 +21,17 @@ Tie-breaks go to the Condense score first, so the Condense part must be the most
 ## 3. Pipeline design
 
 ```
-simulator ──(HTTP Input connector, or direct produce)──► <p>.ev.telemetry ─┐
-          └──────────────────────────────────────────► <p>.charger.status ─┤
+simulator ──(HTTP Input connector, or direct produce)──► <p>_ev_telemetry ─┐
+          └──────────────────────────────────────────► <p>_charger_status ─┤
                                                                            ▼
                                         custom transform "chargerescue" (Condense)
                                         validate → dedupe/order → rolling kWh/km →
                                         margin → charger assessment → incident lifecycle
                                               │                         │
                                               ▼                         ▼
-                                    <p>.fleet.decisions             <p>.ev.dlq
+                                    <p>_fleet_decisions             <p>_ev_dlq
                                               │
-                                     Split (kind == incident) ──► <p>.fleet.incidents
+                                     Split (kind == incident) ──► <p>_fleet_incidents
                                               │
                                    Next.js dashboard (Kafka consumer → SSE)
 ```

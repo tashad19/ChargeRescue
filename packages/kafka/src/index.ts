@@ -32,10 +32,11 @@ export function topicsFromEnv(env: Env): Topics {
   if (!prefix) throw new Error("Set TOPIC_PREFIX to your team's Kafka prefix.");
   return {
     prefix,
-    telemetry: envFirst(env, "TELEMETRY_TOPIC") ?? `${prefix}.ev.telemetry`,
-    charger: envFirst(env, "CHARGER_TOPIC") ?? `${prefix}.charger.status`,
-    decisions: envFirst(env, "DECISIONS_TOPIC") ?? `${prefix}.fleet.decisions`,
-    dlq: envFirst(env, "DLQ_TOPIC") ?? `${prefix}.ev.dlq`,
+    // The shared cluster's ACL matches "<team>_…" names; a "." separator is rejected for groups.
+    telemetry: envFirst(env, "TELEMETRY_TOPIC") ?? `${prefix}_ev_telemetry`,
+    charger: envFirst(env, "CHARGER_TOPIC") ?? `${prefix}_charger_status`,
+    decisions: envFirst(env, "DECISIONS_TOPIC") ?? `${prefix}_fleet_decisions`,
+    dlq: envFirst(env, "DLQ_TOPIC") ?? `${prefix}_ev_dlq`,
   };
 }
 
