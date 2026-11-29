@@ -22,7 +22,9 @@ Configure 2026 (Condense × Bosch MPS)
 | Telemetry stops | **Telemetry lost** after 15 s. The vehicle is never assumed safe |
 | Malformed, duplicate or out-of-order events | Dead-lettered or ignored; they never change state |
 
-Incidents have a lifecycle (opened → updated → resolved) with hysteresis, so dispatchers get state changes instead of a flood of per-second alerts.
+Incidents have a lifecycle (opened → updated → resolved) with hysteresis, so dispatchers get state changes instead of a flood of per-second alerts. Each re-plan carries a plain-language reason (e.g. *"Hub A: reported unavailable. Switched to Hub B."*), and every at-risk vehicle gets a **decision window**: the driving left before no verified charger is reachable with the reserve.
+
+The dashboard adds a "next action" banner, a live fleet map (vehicles, chargers, recommended route), and margin/SOC trends per vehicle. It only renders pipeline output; no decisions are made in the browser.
 
 ## Architecture
 
@@ -104,6 +106,7 @@ npm run preview     # LOCAL ONLY: runs the scripted scenario through the engine 
 ```bash
 npm run simulate    # streams the scripted scenario into Condense (1 event/vehicle/second)
 npm run web         # dashboard at http://localhost:3000
+npm run verify      # read-only: listens to the output topics on Condense and checks every scripted beat (PASS/FAIL)
 ```
 
 ## Demo scenario (simulated)

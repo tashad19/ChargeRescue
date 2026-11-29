@@ -81,6 +81,8 @@ export interface VehicleState {
   lat: number;
   lon: number;
   recommendation: Recommendation | null;
+  /** Engine v2: driving buffer before no verified charger is reachable. Absent from v1 output. */
+  decisionWindow?: { bufferKm: number; minutes: number | null } | null;
   stations: StationAssessment[];
   incidentId: string | null;
 }
@@ -92,6 +94,8 @@ export interface IncidentEvent {
   vehicleId: string;
   status: VehicleStatus;
   summary: string;
+  /** Engine v2: why the incident was opened, re-planned or resolved. Absent from v1 output. */
+  reason?: string;
   marginKwh: number;
   recommendation: Recommendation | null;
   evaluatedAt: number;

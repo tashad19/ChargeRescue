@@ -17,6 +17,7 @@
     "packages/*/test",
     "apps/simulator/src",
     "apps/transform/src",
-    "apps/router/src"
+    "apps/router/src",
+    "scripts"
   ]
 }

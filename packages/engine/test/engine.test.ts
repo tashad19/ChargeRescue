@@ -90,12 +90,16 @@ test("charger outages re-plan the open incident, then report no feasible option"
   const afterA = engine.process(charger({ stationId: "CS-A", name: "A", available: false, ts: T0 + 1000 }));
   assert.equal(lastState(afterA).recommendation?.stationId, "CS-B");
   assert.equal(incidents(afterA)[0].action, "updated");
+  assert.equal(incidents(afterA)[0].reason, "A: reported unavailable. Switched to B.");
+  assert.ok(lastState(afterA).decisionWindow!.bufferKm > 0);
 
   const afterB = engine.process(
     charger({ stationId: "CS-B", name: "B", lat: ORIGIN.lat - 0.05, available: false, ts: T0 + 2000 }),
   );
   assert.equal(lastState(afterB).status, "NO_FEASIBLE_OPTION");
   assert.equal(lastState(afterB).recommendation, null);
+  assert.equal(lastState(afterB).decisionWindow, null);
+  assert.equal(incidents(afterB)[0].reason, "B: reported unavailable. No other verified charger is reachable.");
 });
 
 test("incompatible, stale and unreachable chargers are excluded with reasons", () => {

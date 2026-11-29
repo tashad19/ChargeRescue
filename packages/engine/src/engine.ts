@@ -35,6 +35,7 @@ interface OpenIncident {
   id: string;
   status: VehicleStatus;
   stationId: string | null;
+  stationName: string | null;
 }
 
 interface VehicleRecord {
@@ -160,6 +161,7 @@ export function createEngine(overrides: Partial<EngineConfig> = {}): Engine {
     let status: VehicleStatus;
     let assessed: StationAssessment[] = [];
     let recommendation: Recommendation | null = null;
+    let decisionWindow: VehicleState["decisionWindow"] = null;
     if (now - t.ts > config.telemetryStaleMs) {
       status = "STALE";
     } else if (t.charging) {
@@ -179,6 +181,18 @@ export function createEngine(overrides: Partial<EngineConfig> = {}): Engine {
           }
         : null;
       status = best ? "AT_RISK" : "NO_FEASIBLE_OPTION";
+      if (best) {
+        // Energy that can still be spent before even the most forgiving verified charger
+        // stops being reachable with the reserve (assumes the vehicle gets no closer to it).
+        const slackKwh = Math.max(
+          ...assessed.filter((s) => s.feasible).map((s) => availableKwh - s.energyToReachKwh - reserveKwh),
+        );
+        const bufferKm = Math.max(0, slackKwh) / consumption.value;
+        decisionWindow = {
+          bufferKm: round(bufferKm, 1),
+          minutes: t.speedKmh > 0 ? Math.round((bufferKm / t.speedKmh) * 60) : null,
+        };
+      }
     }
 
     return {
@@ -201,12 +215,18 @@ export function createEngine(overrides: Partial<EngineConfig> = {}): Engine {
       lat: t.lat,
       lon: t.lon,
       recommendation,
+      decisionWindow,
       stations: assessed,
       incidentId: null,
     };
   }
 
-  function incidentEvent(action: IncidentEvent["action"], incidentId: string, state: VehicleState): IncidentEvent {
+  function incidentEvent(
+    action: IncidentEvent["action"],
+    incidentId: string,
+    state: VehicleState,
+    reason: string,
+  ): IncidentEvent {
     return {
       kind: "incident",
       action,
@@ -214,6 +234,7 @@ export function createEngine(overrides: Partial<EngineConfig> = {}): Engine {
       vehicleId: state.vehicleId,
       status: state.status,
       summary: state.summary,
+      reason,
       marginKwh: state.marginKwh,
       recommendation: state.recommendation,
       evaluatedAt: state.evaluatedAt,
@@ -221,22 +242,40 @@ export function createEngine(overrides: Partial<EngineConfig> = {}): Engine {
     };
   }
 
+  /** Explains a re-plan using the assessment that produced it. */
+  function replanReason(open: OpenIncident, state: VehicleState): string {
+    const next = state.recommendation;
+    if (open.stationId) {
+      const previous = state.stations.find((s) => s.stationId === open.stationId);
+      const why = previous && previous.reasons.length > 0 ? previous.reasons.join(", ") : "no longer the best verified option";
+      return next
+        ? `${open.stationName}: ${why}. Switched to ${next.name}.`
+        : `${open.stationName}: ${why}. No other verified charger is reachable.`;
+    }
+    return next ? `${next.name} is a verified option again.` : `Status changed to ${state.status}.`;
+  }
+
   function transition(rec: VehicleRecord, state: VehicleState): IncidentEvent[] {
     const stationId = state.recommendation?.stationId ?? null;
+    const stationName = state.recommendation?.name ?? null;
     const open = rec.incident;
     if (!open) {
       if (!needsIntervention(state.status)) return [];
-      rec.incident = { id: `inc-${state.vehicleId}-${state.evaluatedAt}`, status: state.status, stationId };
-      return [incidentEvent("opened", rec.incident.id, state)];
+      rec.incident = { id: `inc-${state.vehicleId}-${state.evaluatedAt}`, status: state.status, stationId, stationName };
+      const reason = `${state.consumptionSource === "observed" ? "Observed" : "Baseline"} consumption of ${state.consumptionKwhPerKm} kWh/km leaves the route ${Math.abs(state.marginKwh)} kWh short of the reserve.`;
+      return [incidentEvent("opened", rec.incident.id, state, reason)];
     }
     if (state.status === "OK" || state.status === "CHARGING") {
       rec.incident = null;
-      return [incidentEvent("resolved", open.id, state)];
+      const reason = state.status === "CHARGING" ? "Vehicle started charging." : `Margin recovered to +${state.marginKwh} kWh.`;
+      return [incidentEvent("resolved", open.id, state, reason)];
     }
     if (state.status !== open.status || stationId !== open.stationId) {
+      const reason = replanReason(open, state);
       open.status = state.status;
       open.stationId = stationId;
-      return [incidentEvent("updated", open.id, state)];
+      open.stationName = stationName;
+      return [incidentEvent("updated", open.id, state, reason)];
     }
     return [];
   }

@@ -18,7 +18,8 @@
     "simulate": "node --env-file-if-exists=.env apps/simulator/src/index.ts",
     "simulate:dry": "node apps/simulator/src/index.ts --sink=stdout",
     "transform": "node --env-file-if-exists=.env apps/transform/src/index.ts",
-    "web": "npm run dev -w web"
+    "web": "npm run dev -w web",
+    "verify": "node --no-warnings --env-file-if-exists=.env scripts/verify.ts"
   },
   "devDependencies": {
     "@types/node": "24.10.1",

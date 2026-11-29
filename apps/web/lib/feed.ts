@@ -1,6 +1,6 @@
 import { Kafka, logLevel } from "kafkajs";
 import { hostname } from "node:os";
-import type { IncidentEvent, RejectedEvent, VehicleState } from "../../../packages/engine/src/types.ts";
+import type { ChargerStatusEvent, IncidentEvent, RejectedEvent, VehicleState } from "../../../packages/engine/src/types.ts";
 import { kafkaConfigFromEnv, topicsFromEnv } from "../../../packages/kafka/src/index.ts";
 
 type Processed<T> = T & { processedAt: number };
@@ -15,16 +15,20 @@ export interface FeedStatus {
   topics: string[];
 }
 
+export type Charger = ChargerStatusEvent & { receivedAt: number };
+
 export type FeedEvent =
   | { type: "vehicle"; data: Decision }
   | { type: "incident"; data: Incident }
   | { type: "rejected"; data: Rejected }
+  | { type: "charger"; data: Charger }
   | { type: "status"; status: FeedStatus };
 
 export interface FeedSnapshot {
   vehicles: Decision[];
   incidents: Incident[];
   rejected: Rejected[];
+  chargers: Charger[];
   status: FeedStatus;
 }
 
@@ -37,6 +41,7 @@ const MAX_HISTORY = 50;
 
 function createFeed(): Feed {
   const vehicles = new Map<string, Decision>();
+  const chargers = new Map<string, Charger>();
   const incidents: Incident[] = [];
   const rejected: Rejected[] = [];
   const listeners = new Set<(e: FeedEvent) => void>();
@@ -58,7 +63,8 @@ function createFeed(): Feed {
     consumer.on(consumer.events.DISCONNECT, () => setStatus({ connected: false }));
     consumer.on(consumer.events.CRASH, (e) => setStatus({ connected: false, error: String(e.payload.error) }));
     await consumer.connect();
-    await consumer.subscribe({ topics: status.topics, fromBeginning: false });
+    // The charger topic is read only to draw charger locations and availability on the map.
+    await consumer.subscribe({ topics: [...status.topics, topics.charger], fromBeginning: false });
     await consumer.run({
       eachMessage: async ({ topic, message }) => {
         if (!message.value) return;
@@ -69,6 +75,13 @@ function createFeed(): Feed {
           return;
         }
         const receivedAt = Date.now();
+        if (topic === topics.charger) {
+          if (parsed.kind !== "charger") return;
+          const data = { ...(parsed as ChargerStatusEvent), receivedAt };
+          chargers.set(data.stationId, data);
+          emit({ type: "charger", data });
+          return;
+        }
         status.lastMessageAt = receivedAt;
         if (topic === topics.dlq || parsed.kind === "rejected") {
           const data = { ...(parsed as Rejected), receivedAt };
@@ -96,6 +109,7 @@ function createFeed(): Feed {
       vehicles: [...vehicles.values()],
       incidents: [...incidents],
       rejected: [...rejected],
+      chargers: [...chargers.values()],
       status: { ...status },
     }),
     subscribe(listener) {
